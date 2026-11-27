@@ -1,2 +1,6 @@
 streamlit
 pandas
+google-genai
+requests
+beautifulsoup4
+PyMuPDF

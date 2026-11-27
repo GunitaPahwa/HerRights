@@ -1,17 +1,86 @@
 import streamlit as st
-from database import get_rights_by_category
+from database import search_legal_rights
+from legal_source import fetch_legal_source, extract_relevant_sections
+from legal_provisions import get_relevant_sections
+from ai_service import generate_law_summary
+
+@st.cache_data(ttl=3600, max_entries=12, show_spinner=False)
+def get_cached_legal_source(source_url):
+    return fetch_legal_source(source_url)
+
+def show_ai_law_summary(title, law, source_url):
+    if not source_url:
+        return
+
+    sections = get_relevant_sections(title)
+    if not sections:
+        return
+    if "law_summaries" not in st.session_state:
+        st.session_state["law_summaries"] = {}
+
+    summaries = st.session_state["law_summaries"]
+    summary_key = (title, law, source_url, tuple(sections))
+    if summary_key not in summaries:
+        if st.button(
+            "Explain This Right with AI",
+            key=f"ai_summary_{title}",
+            icon=":material/auto_awesome:"
+        ):
+            try:
+                with st.spinner("Retrieving official legal provisions..."):
+                    source_text = get_cached_legal_source(source_url)
+                    extracted_sections = extract_relevant_sections(source_text, sections)
+
+                with st.spinner("Generating a simplified legal explanation..."):
+                    summary = generate_law_summary(
+                        title=title,
+                        law=law,
+                        extracted_sections=extracted_sections
+                    )
+                summaries[summary_key] = summary
+            except Exception:
+                st.error(
+                    "The AI explanation could not be generated at the moment. Please "
+                    "try again later. You can still access the official legal source above."
+                )
+
+    if summary_key in summaries:
+        with st.expander(
+            "AI-generated Legal Explanation",
+            expanded=True,
+            icon=":material/auto_awesome:"
+        ):
+            st.caption(
+                "Based on selected statutory sections: "
+                + ", ".join(str(section) for section in sections)
+            )
+            st.markdown(summaries[summary_key])
+            st.divider()
+            st.caption(
+                "This AI-generated explanation is based on selected provisions from "
+                "the linked official legal source. It may not cover all applicable "
+                "laws, amendments or judicial interpretations. It is intended for "
+                "educational purposes and is not a substitute for professional legal advice."
+            )
 
 def show_explore_rights():
     st.title("Explore Your Rights")
     st.write("Learn about your legal rights under Indian law.")
-    categories = ["Workplace Rights", "Domestic Violence", "Marriage & Family",
+    categories = ["All Categories", "Workplace Rights", "Domestic Violence", "Marriage & Family",
                   "Financial & Property Rights", "Safety & Protection"]
 
     selected_category = st.session_state.pop("selected_category", None)
     if selected_category in categories:
         st.session_state["explore_category"] = selected_category
+        st.session_state["rights_search"] = ""
     elif "explore_category" not in st.session_state:
         st.session_state["explore_category"] = categories[0]
+
+    keyword = st.text_input(
+        "Search your rights:",
+        placeholder="e.g. harassment, maternity, inheritance...",
+        key="rights_search"
+    )
 
     category = st.selectbox(
         "Select a category:",
@@ -19,10 +88,12 @@ def show_explore_rights():
         key="explore_category"
     )
 
-    # st.write("DEBUG - Selected category:", selected_category)
-    # st.write("DEBUG - Dropdown category:", category)
-    rights = get_rights_by_category(category)
+    rights = search_legal_rights(keyword, category)
     if rights:
+        st.caption(
+            f"Showing {len(rights)} legal "
+            f"{'right' if len(rights) == 1 else 'rights'}"
+        )
         for title, description, law, source_url in rights:
             with st.container(border=True, key=f"rights_card_{category}_{title}"):
                 st.markdown(
@@ -53,5 +124,7 @@ def show_explore_rights():
                         icon=":material/menu_book:"
                     )
 
+                    show_ai_law_summary(title, law, source_url)
+
     else:
-        st.info("Legal information for this category will be added soon.")                
+        st.info("No matching legal rights found. Try a different keyword or category.")                

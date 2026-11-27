@@ -1,6 +1,7 @@
 import re
 import sqlite3
 from database import DATABASE_NAME
+from matching_rules import matching_context_count, COMPLAINT_TYPE_MAPPING
 
 def normalize_text(text):
     text = text.lower()
@@ -18,17 +19,22 @@ def get_legal_guidance(user_issue):
             "refuses to provide money", "support our child", 
             "child support", "abandoned me"
         ],
-        "sexual harassment": [
+        "workplace sexual harassment": [
             "inappropriate touching", "touching me", "sexual messages",
-            "unwanted advances", "boss harassing", "inappropriate messages"
+            "unwanted advances", "boss harassing", "manager harassing",
+            "inappropriate comments at work", "sexual remarks", "sexual comments",
+            "sexually inappropriate comments", "unwanted sexual comments", 
+            "inappropriate sexual comments", "sexually explicit comments",
+            "sexual jokes", "sexual advances", "unwelcome sexual behaviour"
         ],
         "domestic violence": [
             "husband hits", "beats me", "physical abuse", "abusive husband",
             "violence at home", "in laws threaten", "domestic abuse"
         ],
-        "dowry harassment": [
+        "dowry demands and harassment": [
             "demand money", "money from my parents", "in laws demand",
-            "dowry demand", "harassment by in laws"
+            "dowry demand", "harassment by in laws", "demands dowry",
+            "demanded dowry", "asking for dowry", "asks for dowry"
         ],
         "stalking": [
             "following me", "follows me", "keeps calling", "tracking me",
@@ -48,6 +54,11 @@ def get_legal_guidance(user_issue):
             "controls my bank account", "takes my salary", "financial control",
             "refuses to give money", "denied access to money", 
             "controls my salary", "controls my finances"
+        ],
+        "retaliation after reporting harassment": [
+            "threatened to fire me if i complain", "threatened to fire me if i report",
+            "afraid of losing my job if i complain", "punished for reporting harassment",
+            "threatened with dismissal for complaining"
         ]
     }
 
@@ -76,6 +87,7 @@ def get_legal_guidance(user_issue):
 
     matches = []
 
+
     for right in rights:
         title = normalize_text(right["title"])
         keywords = right["keywords"].split("|")
@@ -88,36 +100,57 @@ def get_legal_guidance(user_issue):
                 score += phrase_score(keyword)
 
         for topic, expressions in synonyms.items():
-            if topic in title:
+            if normalize_text(topic) == title:
                 for expression in expressions:
                     expression = normalize_text(expression)
                     if (phrase_matches(expression) and expression not in matched_phrases):
                         matched_phrases.add(expression)
                         score += phrase_score(expression)
 
-        if phrase_matches(title):
+        context_matches = matching_context_count(title, phrase_matches)
+        if context_matches:
+            score += context_matches * 6
+        title_match = phrase_matches(title)
+        if title_match:
             score += 5
 
         meaningful_matches = [
             phrase for phrase in matched_phrases
             if len(phrase.split()) >= 2
         ]
-        if meaningful_matches or phrase_matches(title):
-            matches.append((score, dict(right)))    
+        if (meaningful_matches or title_match or context_matches):
+            matches.append((score, dict(right)))
             
     matches.sort(key=lambda item: item[0], reverse=True)
     if not matches:
         return []
 
-    highest_score = matches[0][0]
-    minimum_score = max(3, highest_score * 0.5)
+    minimum_score = 3
 
     filtered = [
         right for score, right in matches
         if score >= minimum_score
     ]
+    overlapping_rights = {
+        "workplace sexual harassment": ["sexual harassment"],
+        "economic abuse": ["financial coercion and control"]
+    }
+    matched_titles = {
+        normalize_text(right["title"])
+        for right in filtered
+    }
 
-    return filtered[:2]
+    excluded_titles = set()
+    for specific_title, general_titles in overlapping_rights.items():
+        if specific_title in matched_titles:
+            excluded_titles.update(general_titles)
+
+    filtered = [
+        right for right in filtered
+        if normalize_text(right["title"]) not in excluded_titles
+    ]
+
+    return filtered[:3]
 
 def personalize_guidance(user_issue, results):
     if not results:
@@ -188,7 +221,7 @@ def personalize_guidance(user_issue, results):
         )
     elif "Financial & Property Rights" in categories:
         question = (
-            "What is your replationship to the property owner, "
+            "What is your relationship to the property owner, "
             "and is the property inherited or self-acquired?"
         )
     return {
@@ -200,6 +233,21 @@ def personalize_guidance(user_issue, results):
 }
 
 def suggest_complaint_type(results, user_issue=""):
+    suggested_types = []
+    for right in results:
+        title = normalize_text(right["title"])
+        complaint_type = COMPLAINT_TYPE_MAPPING.get(title)
+        if complaint_type:
+            if complaint_type not in suggested_types:
+                suggested_types.append(complaint_type)
+
+    if "Workplace Sexual Harassment" in suggested_types:
+        return "Workplace Sexual Harassment"
+    if suggested_types:
+        return suggested_types[0]
+    if results:
+        return None
+
     complaint_mapping = {
         "Workplace Sexual Harassment": [
             "sexual harassment", "unwanted touching", "sexual advances"
@@ -233,9 +281,6 @@ def suggest_complaint_type(results, user_issue=""):
         ],
         "Property or Inheritance Rights Denial": [
             "inheritance", "property share", "ancestral property", "property rights"
-        ],
-        "Financial Exploitation or Fraud": [
-            "financial fraud", "financial exploitation", "bank fraud"
         ],
         "Stridhan or Personal Property Withholding": [
             "stridhan", "jewellery withheld", "return my jewellery"

@@ -13,6 +13,7 @@ from explore_rights import show_explore_rights
 from guidance import get_legal_guidance, personalize_guidance, suggest_complaint_type
 from complaint import generate_complaint, get_submission_guidance
 from support import show_support
+from ai_service import generate_ai_guidance, generate_followup_response
 from html import escape
 import re
 from datetime import datetime
@@ -55,8 +56,23 @@ styles.apply_styles()
 create_database()
 import_legal_data()
 
+def reset_legal_guidance():
+    guidance_keys = [
+        "legal_guidance_session", "legal_chat_history", "saved_guidance_input",
+        "saved_ai_preference", "guidance_input_widget", "enable_ai_guidance"
+    ]
+    for key in guidance_keys:
+        st.session_state.pop(key, None)
+
 #Homepage
 page = show_navigation()
+
+previous_page = st.session_state.get("previous_page")
+if previous_page != page:
+    related_pages = {"Legal Guidance", "Complaint Generator"}
+    if previous_page in related_pages and page not in related_pages:
+        reset_legal_guidance()
+    st.session_state["previous_page"] = page
 
 #Homepage
 if page == "Home":
@@ -68,6 +84,35 @@ elif page == "Explore Rights":
 
 #Legal guidance page
 elif page == "Legal Guidance":
+    if "legal_guidance_session" not in st.session_state:
+        st.session_state["legal_guidance_session"] = None
+    if "legal_chat_history" not in st.session_state:
+        st.session_state["legal_chat_history"] = []
+    if "saved_guidance_input" not in st.session_state:
+        st.session_state["saved_guidance_input"] = ""
+    if "saved_ai_preference" not in st.session_state:
+        st.session_state["saved_ai_preference"] = False
+    if "guidance_input_widget" not in st.session_state:
+        st.session_state["guidance_input_widget"] = (
+            st.session_state["saved_guidance_input"]
+        )
+    if "enable_ai_guidance" not in st.session_state:
+        st.session_state["enable_ai_guidance"] = (
+            st.session_state["saved_ai_preference"]
+        )
+
+    def save_guidance_input():
+        if "guidance_input_widget" in st.session_state:
+            st.session_state["saved_guidance_input"] = (
+                st.session_state["guidance_input_widget"]
+            )
+
+    def save_ai_preference():
+        if "enable_ai_guidance" in st.session_state:
+            st.session_state["saved_ai_preference"] = (
+                st.session_state["enable_ai_guidance"]
+            )
+
     st.title("Get Legal Guidance")
     st.write("Describe your situation to understand your "
              "legal rights and possible next steps.")
@@ -78,66 +123,132 @@ elif page == "Legal Guidance":
             "For example: I am facing harassment at my workplace and "
             "want to understand my legal rights and options..."
         ),
-        height=150
+        height=150,
+        key="guidance_input_widget",
+        on_change=save_guidance_input
     )
     st.caption(
-        "🔒 For your privacy, avoid sharing sensitive personal details "
-        "such as your full address, phone number, or identification numbers."
+        "🔒 For your privacy, avoid sharing names, addresses, phone numbers, "
+        "identification numbers, or other personal, confidential or sensitive "
+        "information. Describe your legal concern in general terms."
+    )
+    st.caption(
+        "AI-powered guidance uses Google Gemini, an external AI service. Submitted "
+        "information may be processed and retained according to its data usage policies."
+    )
+    use_ai = st.checkbox(
+        "Enable AI-powered personalized guidance",
+        key="enable_ai_guidance",
+        on_change=save_ai_preference
     )
 
     if st.button("Get Guidance", key="get_guidance_btn"):
+        st.session_state["legal_guidance_session"] = None
+        st.session_state["legal_chat_history"] = []
         if not user_issue.strip():
             st.warning("Please describe your issue first.")
         else:
             results = get_legal_guidance(user_issue)
             guidance = personalize_guidance(user_issue, results)
-            if guidance:
-                st.markdown("### Your Personalized Guidance")
-                st.write(guidance["introduction"])
-                if guidance["urgent"]:
-                    st.error(
-                        "Your description may indicate an immediate "
-                        "safety concern. If you are in immediate danger "
-                        "in India, call 112 or seek a safe location."
+            ai_guidance = None
+            if use_ai and results:
+                try:
+                    with st.spinner(
+                        "Preparing your personalized legal guidance..."
+                    ):
+                        ai_guidance = generate_ai_guidance(user_issue, results)
+                
+                except Exception as e:
+                    print(f"AI Guidance Error: {type(e).__name__}")
+                    print(f"Error code: {getattr(e, 'code', 'Unknown')}")
+                    print(f"Error status: {getattr(e, 'status', 'Unknown')}")
+                    st.warning(
+                        "AI guidance is temporarily unavailable. "
+                        "Showing standard legal guidance instead."
                     )
 
-                st.markdown("### Understanding Your Situtation")
-                st.write("Based on your description, these issues may be relevant.")
-                concerns_html = "".join(
-                    f'<span class="guidance-tag">{escape(concern)}</span>'
-                    for concern in guidance["concerns"]
-                )
-                st.markdown(
-                    f'<div class="guidance-tags">{concerns_html}</div>',
-                    unsafe_allow_html=True
-                )
+            st.session_state["legal_guidance_session"] = {
+                "issue": user_issue,
+                "results": results,
+                "guidance": guidance,
+                "ai_guidance": ai_guidance
+            }
 
-                st.markdown("### What You Can Do Next")
-                for number, right in enumerate(guidance["rights"], start=1):
-                    with st.container(border=True, key=f"guidance_right_{number}"):
-                        st.markdown(
-                            f"<div style='font-family: Georgia, serif; font-size: 21px; "
-                            f"font-weight: bold; color: #702F46;'>"
-                            f"{number}. {escape(right['title'])}</div>",
-                            unsafe_allow_html=True
-                        )
+    saved_guidance = st.session_state["legal_guidance_session"]
+    if saved_guidance is not None:
+        original_issue = saved_guidance["issue"]
+        results = saved_guidance["results"]
+        guidance = saved_guidance["guidance"]
+        ai_guidance = saved_guidance["ai_guidance"]   
+
+        if guidance:
+            st.markdown("### Your Personalized Legal Guidance")
+            if ai_guidance:
+                st.caption("✦ AI-assisted legal guidance")
+            else:
+                st.caption("Standard legal guidance")  
+
+            if guidance["urgent"]:
+                st.error(
+                    "Your description may indicate an immediate "
+                    "safety concern. If you are in immediate danger "
+                    "in India, call 112 or seek a safe location."
+                )
+            st.write(
+                "Based on your description, these legal concerns may be relevant."
+            )
+            concerns_html = "".join(
+                f'<span class="guidance-tag">{escape(concern)}</span>'
+                for concern in guidance["concerns"]
+            )
+            st.markdown(
+                f'<div class="guidance-tags">{concerns_html}</div>',
+                unsafe_allow_html=True
+            )
+            
+            if ai_guidance:
+                st.markdown(ai_guidance)
+            else:
+                st.markdown("#### Understanding Your Situation")
+                st.write(guidance["introduction"])
+
+            if ai_guidance:
+                st.markdown("#### Legal References and Remedies")
+            else:
+                st.markdown("#### What You Can Do Next")
+
+            for number, right in enumerate(guidance["rights"], start=1):
+                with st.container(border=True, key=f"guidance_right_{number}"):
+                    st.markdown(
+                        f"<div style='font-family: Georgia, serif; font-size: 21px; "
+                        f"font-weight: bold; color: #702F46;'>"
+                        f"{number}. {escape(right['title'])}</div>",
+                        unsafe_allow_html=True
+                    )
+                    if not ai_guidance:
                         st.write(right["recommended_actions"])
-                        
-                        with st.expander("View legal rights and possible remedies."):
-                            st.write(right["description"])
-                            st.write(f"**Applicable Law:** {right['law']}")
+                    
+                    with st.expander("View legal rights and possible remedies."):
+                        st.write(right["description"])
+                        st.write(f"**Applicable Law:** {right['law']}")
+                        st.write(
+                            f"**Possible Remedies:** "
+                            f"{right['possible_remedies']}"
+                        )
+                        if ai_guidance:
                             st.write(
-                                f"**Possible Remedies:** "
-                                f"{right['possible_remedies']}"
+                                f"**Recommended Actions:** "
+                                f"{right['recommended_actions']}"
                             )
-                            if right["source_url"]:
-                                st.link_button(
-                                    "View Official Legal Source",
-                                    right["source_url"],
-                                    icon=":material/menu_book:"
-                                )
+                        if right["source_url"]:
+                            st.link_button(
+                                "View Official Legal Source",
+                                right["source_url"],
+                                icon=":material/menu_book:"
+                            )
 
-                st.markdown("### A Moment to Reflect")
+            if not ai_guidance:
+                st.markdown("#### A Moment to Reflect")
                 st.write("As you consider your next steps, think about this question:")
                 st.markdown(
                     f"""
@@ -148,33 +259,121 @@ elif page == "Legal Guidance":
                     "you consider your situation and what support you may need."
                 )
 
-                st.subheader("Need to Take Action?")
-                suggested_type = suggest_complaint_type(results, user_issue)
-                
-                def open_complaint_generator():
-                    st.session_state["suggested_complaint_type"] = suggested_type
-                    st.session_state["complaint_issue"] = user_issue
-                    st.session_state["complaint_issue_recipient_pending"] = True
-                    st.session_state["page"] = "Complaint Generator"
-                
-                st.button(
-                    "Generate Complaint", 
-                    key="guidance_complaint", 
-                    on_click=open_complaint_generator
-                )   
-
+            if ai_guidance and use_ai:
+                st.divider()
+                st.markdown("### Have More Questions?")
+                st.write(
+                    "Ask follow-up questions to better understand your legal "
+                    "rights and available options."
+                )
                 st.caption(
-                    "This guidance identifies possible legal options based on "
-                    "limited information. Eligibility, procedures and appropriate "
-                    "next steps depend on the facts and applicable law."
+                    "Follow-up questions and relevant conversation context are processed "
+                    "by Google Gemini. Avoid sharing personal or sensitive information."
                 )
 
-            else:
-                st.info(
-                    "We couldn't confidently identify the legal issues from your "
-                    "description. Please provide more specific the issue using more "
-                    "specific details. This does not mean you have no legal rights."
-                )            
+                for message in st.session_state["legal_chat_history"]:
+                    with st.chat_message(message["role"]):
+                        st.markdown(message["content"])
+
+                with st.form("legal_follwoup_form", clear_on_submit=True):
+                    followup_question = st.text_input(
+                        "Ask a follow-up question:",
+                        placeholder="Type your question here..."
+                    )
+                    submitted = st.form_submit_button("Send Question")
+
+                if submitted:
+                    if not followup_question.strip():
+                        st.warning("Please enter a question.")
+                    else:
+                        initial_context = [
+                            {
+                                "role": "user",
+                                "content": original_issue
+                            },
+                            {
+                                "role": "assistant",
+                                "content": ai_guidance
+                            }
+                        ]
+                        recent_history = st.session_state["legal_chat_history"][-8:]
+                        conversation_context = (initial_context + recent_history)
+
+                        try:
+                            with st.spinner("Preparing your response..."):
+                                answer = generate_followup_response(results, conversation_context, followup_question)
+                            st.session_state["legal_chat_history"].extend([
+                                {
+                                    "role": "user",
+                                    "content": followup_question
+                                },
+                                {
+                                    "role": "assistant",
+                                    "content": answer
+                                }
+                            ])
+                            st.rerun()
+                        except Exception as e:
+                            print(f"Error details: {str(e)}")
+                            print(f"Follow-up Error: {type(e).__name__}")
+                            print(f"Error code: {getattr(e, 'code', 'Unknown')}")
+                            st.warning(
+                                "AI is temporarily unavailable. Please try your question again."
+                            )
+
+                if st.session_state["legal_chat_history"]:
+                    if st.button("Clear Conversation", key="clear_legal_chat"):
+                        st.session_state["legal_chat_history"] = []
+                        st.rerun()
+
+            st.markdown("#### Need to Take Action?")
+            st.write(
+                "You can prepare a formal complaint based on your situation and "
+                "review it before downloading."
+            )
+            suggested_type = suggest_complaint_type(results, original_issue)
+            
+            def open_complaint_generator():
+                st.session_state["suggested_complaint_type"] = suggested_type
+                st.session_state["complaint_issue"] = original_issue
+                st.session_state["complaint_issue_recipient_pending"] = True
+                st.session_state["page"] = "Complaint Generator"
+            
+            st.button(
+                "Generate Complaint", 
+                key="guidance_complaint", 
+                on_click=open_complaint_generator
+            )   
+            st.divider()
+
+            if ai_guidance:
+                st.caption(
+                    "AI-assisted guidance may contain inaccuracies. Refer to the "
+                    "official legal sources provided."
+                )
+
+            st.caption(
+                "This guidance is for educational purposes and is not a substitute "
+                "for professional legal advice. Eligibility, procedures and appropriate "
+                "next steps depend on the facts and applicable law."
+            )
+
+        else:
+            st.info(
+                "We need a little more information to identify which legal protections "
+                "may apply to your situation."
+            )
+            st.markdown("#### Help Us Understand Your Situation")
+            st.write("You may find it helpful to describe:")
+            st.markdown(
+                "- Whether the issue relates to your workplace, home "
+                "marriage, finances, property or personal safety. \n"
+                "- What kind of behaviour or difficulty you are facing. \n"
+                "- Whether the situation is ongoing."
+            )
+            st.caption(
+                "You do not need to disclose names, addresses or other sensitive personal details."
+            )
 
 #Complaint generator page
 elif page == "Complaint Generator":
@@ -231,7 +430,7 @@ elif page == "Complaint Generator":
         "Marriage-Related Harassment or Cruelty": "Protection Officer / Police",
         "Child Custody or Child-Related Concerns": "Appropriate Family Court",
         "Property or Inheritance Rights Denial": "Legal Aid Authority",
-        "Stridhan or Personal Withholding": "Police / Protection Officer",
+        "Stridhan or Personal Property Withholding": "Police / Protection Officer",
         "Stalking, Threats or Intimidation": "Station House Officer",
         "Cyber Harassment or Online Abuse": "Cyber Crime Police",
         "Sexual Assault or Physical Harassment": "Station House Officer"
@@ -253,13 +452,9 @@ elif page == "Complaint Generator":
 
     transferred_issue = st.session_state.get("complaint_issue")
     if transferred_issue:
-        extracted_date = extract_incident_date(transferred_issue)
-        if extracted_date:
-            st.session_state["complaint_incident_date"] = extracted_date
-        
-        extracted_location = extract_incident_location(transferred_issue)
-        if extracted_location:
-            st.session_state["complaint_incident_location"] = extracted_location
+        st.session_state["complaint_incident_date"] = (extract_incident_date(transferred_issue))
+        st.session_state["complaint_incident_location"] = (extract_incident_location(transferred_issue))
+        st.session_state.pop("complaint_draft", None)
 
     if "complaint_incident_date" not in st.session_state:
         st.session_state["complaint_incident_date"] = None
@@ -301,7 +496,7 @@ elif page == "Complaint Generator":
         placeholder="Describe the assistance or action you are seeking..."
     )
 
-    if st.button("Generate Complaint", key="guidance_complaint"):
+    if st.button("Generate Complaint", key="generate_complaint_btn"):
         if not all([name.strip(), address.strip(), recipient.strip(),
                     incident_location.strip(), description.strip()]):
             st.warning("Please complete the required details.")

@@ -1,4 +1,9 @@
 herrights.db
-__pychache__/
+__pycache__/
 *.pyc
 .streamlit/secrets.toml
+.env
+.venv/
+venv/
+section_structure_output.txt
+section_extraction_output.txt

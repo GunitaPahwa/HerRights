@@ -61,3 +61,34 @@ def get_rights_by_category(category):
 
     rights = cursor.fetchall()
     return rights
+
+def search_legal_rights(keyword="", category="All Categories"):
+    query = """
+        SELECT title, description, law, source_url
+        FROM legal_rights
+        WHERE 1 = 1
+    """
+    params = []
+    if category != "All Categories":
+        query += "AND category = ?"
+        params.append(category)
+
+    keyword = keyword.strip()
+    if keyword:
+        search_term = f"%{keyword}%"
+        query += """
+            AND (
+                title LIKE ?
+                OR description LIKE ?
+                OR law LIKE ?
+                OR keywords LIKE ?
+            )
+        """
+        params.extend([search_term] * 4)
+    
+    query += " ORDER BY title"
+    with sqlite3.connect(DATABASE_NAME) as connection:
+        cursor = connection.execute(query, params)
+        rights = cursor.fetchall()
+
+    return rights
