@@ -97,20 +97,134 @@ def apply_styles():
         }
 
         /* Explore rights page */
+        .st-key-rights_filters {
+            background-color: #FCFAF5;
+            border: 1px solid #D6D1C9;
+            border-radius: 12px;
+            padding: 16px 20px;
+        }
+
+        .st-key-rights_filters input {
+            font-size: 15px;
+        }
+
+        .st-key-rights_filters [data-testid="stWidgetLabel"] p {
+            color: #702F46 !important;
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        .rights-results-count {
+            color: #456B5A;
+            font-size: 15px;
+            font-weight: 500;
+            margin: 0 0 10px;
+        }
+
         [class*="st-key-rights_card_"] {
             border-left: 6px solid #87AA94 !important;
             border-radius: 14px !important;
         }
 
-        div.stLinkButton > a {
+        div.stLinkButton > a, .st-key-clear_conversation button {
+            background-color: transparent !important;
             border-radius: 7px !important;
             border: 2px solid #87AA94 !important;
             padding: 0 8px 0 8px !important;
         }
 
-        div.stLinkButton > a:hover {
+        div.stLinkButton > a:hover, .st-key-clear_conversation button:hover {
             background-color: #A9C5B3 !important;
             border: 2px solid #87AA94 !important;
+        }
+
+        [class*="st-key-ai_summary_"] button {
+            border-radius: 7px !important;
+            border: 2px solid  #456B5A !important;
+            padding: 0 9px 0 8px !important;
+            margin: 0 2px !important;
+        }
+
+        [class*="st-key-ai_summary_"] button:hover {
+            border: 2px solid #628574 !important;
+        }
+
+        [class*="st-key-rights_actions_"] [data-testid="stHorizontalBlock"] {
+            gap: 13px !important;
+            flex-wrap: wrap !important;
+            justify-content: flex-start !important;
+        }
+
+        [class*="st-key-rights_actions_"] [data-testid="stColumn"] {
+            flex: 0 0 auto !important;
+            width: auto !important;
+            min-width: 0 !important;
+        } 
+
+        [class*="st-key-rights_actions_"] [data-testid="stColumn"]:last-child {
+            display: none !important;
+        } 
+
+        [class*="st-key-rights_actions_"] button, [class*="st-key-rights_actions_"] a {
+            white-space: nowrap !important;
+        }
+
+        [class*="st-key-rights_card_"] [data-testid="stExpander"] summary, [class*="st-key-guidance_right_"] [data-testid="stExpander"] summary {
+            background-color: #E7EFE8 !important;
+            color: #456B5A !important;
+            border-radius: 8px;
+            transition: background-color 0.165s ease;
+        }
+
+        [class*="st-key-rights_card_"] [data-testid="stExpander"] summary p, [class*="st-key-guidance_right_"] [data-testid="stExpander"] summary p {
+            color: #456B5A !important;
+            font-weight: 500;
+        }
+
+        [class*="st-key-rights_card_"] [data-testid="stExpander"] details:not([open]) summary:hover, [class*="st-key-guidance_right_"] [data-testid="stExpander"] details:not([open]) summary:hover {
+            background-color: #D4E4D9 !important;
+            border-radius: 8px !important;
+        }
+
+        [class*="st-key-rights_card_"] [data-testid="stExpander"] details[open] summary:hover, [class*="st-key-guidance_right_"] [data-testid="stExpander"] details[open] summary:hover {
+            background-color: #D4E4D9 !important;
+            border-radius: 8px 8px 0 0 !important;
+        }
+
+        [class*="st-key-rights_card_"] [data-testid="stExpander"] details, [class*="st-key-guidance_right_"] [data-testid="stExpander"] details {
+            border: 1px solid #87AA94 !important;
+        }
+
+        [class*="st-key-rights_card_"] [data-testid="stExpander"] h3 {
+            font-family: Georgia, serif;
+            font-size: 20px !important;
+            font-weight: 600 !important;
+            color: #702F46 !important;
+            padding: 0 !important;
+            margin: 16px 0 8px !important;
+        }
+
+        .ai-statutory-sections {
+            color: #456B5A;
+            font-size: 14px;
+            font-weight: 500;
+            margin: 0 0 -8px 0;
+        }
+
+        [class*="st-key-rights_card_"] [data-testid="stExpander"] hr, .st-key-guidance_disclaimer hr {
+            height: 2px !important;
+            margin: 12px auto !important;
+        }
+
+        [class*="st-key-rights_card_"] [data-testid="stExpander"] [data-testid="stCaptionContainer"], .st-key-guidance_disclaimer [data-testid="stCaptionContainer"] {
+            opacity: 0.8 !important;
+        }
+
+
+        [class*="st-key-rights_card_"] [data-testid="stExpander"] [data-testid="stCaptionContainer"] p, .st-key-guidance_disclaimer [data-testid="stCaptionContainer"] p {
+            color: #625B5E !important;
+            font-size: 14px !important;
+            line-height: 1.6;
         }
 
         /* Guidance page */
@@ -123,11 +237,56 @@ def apply_styles():
             border-color: #456B5A !important;
         }
 
+        .guidance-privacy {
+            background-color: #E7EFE8;
+            border-left: 4px solid #87AA94;
+            border-radius: 10px;
+            padding: 12px 18px;
+            margin: 0 0 4px;
+        }
+
+        .guidance-privacy-title {
+            color: #456B5A;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .guidance-privacy p {
+            color: #625B5E !important;
+            font-size: 14px;
+            line-height: 1.6;
+            margin: 0;
+            font-weight: 450;
+        }
+
+        .guidance-privacy-separator {
+            height: 1px;
+            background-color: #CADBD0;
+            margin: 10px 0;
+        }
+
+        .st-key-enable_ai_guidance label p {
+            font-weight: 500;
+        }
+
+        .st-key-enable_ai_guidance {
+            margin: 10px 0 -11px 0;
+        }
+
+        .guidance-mode {
+            color: #456B5A;
+            font-size: 15px;
+            font-weight: 500;
+            margin: -13px 0 8px;
+            opacity: 0.75;
+        }
+
         .guidance-tags {
             display: flex;
             flex-wrap: wrap;
             gap: 12px;
-            margin: 12px 0 20px;
+            margin: 0 0 2px;
         }
 
         .guidance-tag {
@@ -146,7 +305,7 @@ def apply_styles():
             border-radius: 12px !important;
         }
 
-        .st-key-get_guidance_btn button, .st-key-guidance_complaint button, .st-key-download_complaint button {
+        .st-key-get_guidance_btn button, .st-key-guidance_complaint button, .st-key-generate_complaint_btn button, .st-key-download_complaint button {
             background-color: #7F9F8D !important;
             border: 1px solid #628574 !important;
             border-radius: 8px !important;
@@ -154,16 +313,29 @@ def apply_styles():
 
         }
 
-        .st-key-get_guidance_btn button p, .st-key-guidance_complaint button p, .st-key-download_complaint button p {
+        .st-key-get_guidance_btn button p, .st-key-guidance_complaint button p, .st-key-generate_complaint_btn button p, .st-key-download_complaint button p {
             color: black !important;
             font-size: 15px;
             font-weight: 500 !important;
         }
 
-        .st-key-get_guidance_btn button:hover, .st-key-guidance_complaint button:hover, .st-key-download_complaint button:hover {
+        .st-key-get_guidance_btn button:hover, .st-key-guidance_complaint button:hover, .st-key-generate_complaint_btn button:hover, .st-key-download_complaint button:hover {
             background-color: #A1B9AA !important;
             color: #702F46 !important;
             # border-color: #628574 !important;
+        }
+
+        .st-key-ai_guidance_response h3 {
+            font-family: Georgia, serif;
+            font-size: 22px !important;
+            font-weight: 600 !important;
+            color: #702F46 !important;
+            padding: 0 !important;
+            margin: 18px 0 8px !important;
+        }
+
+        [class*="st-key-guidance_right_"] [data-testid="stExpander"] {
+            margin: 8px 0 0 0;
         }
 
         .guidance-question {
@@ -176,7 +348,109 @@ def apply_styles():
             margin: 2px 0 12px;
         }
 
-        /* complaint generator page */
+        [data-testid="stChatMessage"] {
+            background-color: #FCFAF5;
+            border: 1px solid #D6D1C9;
+            border-radius: 12px;
+            padding: 14px 18px;
+        }
+
+        [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) {
+            background-color: #EEE6E1;
+            border-color: #D9C9CB;
+        }
+
+        [data-testid="stChatMessageAvatarUser"] {
+            background-color: #702F46 !important;
+            color: #FCFAF5 !important;
+            margin: 0 5px 0 -5px;
+        }
+
+        [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarAssistant"]) {
+            background-color: #E7EFE8;
+            border-color: #CADBD0;
+        }
+
+        [data-testid="stChatMessageAvatarAssistant"] {
+            background-color: #456B5A !important;
+            color: #FCFAF5 !important;
+            margin: 0 5px 0 -5px;
+        }
+
+        .followup-label {
+            color: #702F46;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .st-key-legal_chat_composer [data-testid="stHorizontalBlock"] {
+            background-color: #FFFFFF;
+            border: 1px solid #A9C5B3;
+            border-radius: 12px;
+            padding: 6px 8px;
+            gap: 8px !important;
+            align-items: center !important;
+        }
+
+        .st-key-legal_chat_composer [data-testid="stTextInput"] div, .st-key-legal_chat_composer [data-testid="stTextInput"] input {
+            background-color: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            outline: none !important;
+        }
+
+        .st-key-legal_chat_composer [data-testid="stColumn"]:first-child {
+            flex: 1 1 0 !important;
+            min-width: 0 !important;
+            width: auto !important;
+        }
+
+        .st-key-legal_chat_composer [data-testid="stColumn"]:last-child {
+            flex: 0 0 36px !important;
+            min-width: 36px !important;
+            width: 36px !important;
+        }
+
+        .st-key-legal_chat_composer input {
+            background-color: transparent !important;
+            color: #342D30 !important;
+            font-size: 15px;
+        }
+
+        .st-key-legal_chat_composer [data-testid="stHorizontalBlock"]:focus-within {
+            border-color: #456B5A;
+        }
+
+        .st-key-legal_chat_composer [data-testid="stFormSubmitButton"] button {
+            background-color: #456B5A !important;
+            color: #FCFAF5 !important;
+            border: none !important;
+            border-radius: 8px !important;
+            width: 36px !important;
+            height: 36px !important;
+            min-height: 36px !important;
+            padding: 0 !important;
+        }
+
+        .st-key-legal_chat_composer [data-testid="stFormSubmitButton"] button:hover {
+            background-color: #628574 !important;
+        }
+
+        .st-key-legal_chat_composer [data-testid="stFormSubmitButton"] button span, .st-key-legal_chat_composer [data-testid="stFormSubmitButton"] button p {
+           color: #FCFAF5 !important;
+        }
+
+        .st-key-clear_conversation button p {
+            color: #342D30 !important;
+        }
+
+        .st-key-guidance_disclaimer {
+            margin: -13px 0px -25px;
+            gap: 6px !important;
+        }
+
+        /* Complaint generator page */
         .st-key-submission_card {
             border: 1px solid #D6D1C9;
             border-left: 6px solid #87AA94;

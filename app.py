@@ -127,15 +127,25 @@ elif page == "Legal Guidance":
         key="guidance_input_widget",
         on_change=save_guidance_input
     )
-    st.caption(
-        "🔒 For your privacy, avoid sharing names, addresses, phone numbers, "
-        "identification numbers, or other personal, confidential or sensitive "
-        "information. Describe your legal concern in general terms."
-    )
-    st.caption(
-        "AI-powered guidance uses Google Gemini, an external AI service. Submitted "
-        "information may be processed and retained according to its data usage policies."
-    )
+    st.markdown("""
+        <div class="guidance-privacy">
+            <div class="guidance-privacy-title">
+                🔒 Your Privacy Matters
+            </div>
+            <p>
+                Aviod sharing names, addresses, phone numbers, identification
+                numbers or other personal, confidential or sensitive information.
+            </p>
+            <div class="guidance-privacy-separator"> </div>
+            <p>
+                AI-powered guidance uses Google Gemini, an external AI service.
+                Submitted information may be processed and retained according to its
+                data usage policies. Use only fictional, non-sensitive scenarios
+                with AI. For real sensitive concerns, use standard guidance.
+            </p>
+        </div> 
+    """, unsafe_allow_html=True)
+
     use_ai = st.checkbox(
         "Enable AI-powered personalized guidance",
         key="enable_ai_guidance",
@@ -184,9 +194,15 @@ elif page == "Legal Guidance":
         if guidance:
             st.markdown("### Your Personalized Legal Guidance")
             if ai_guidance:
-                st.caption("✦ AI-assisted legal guidance")
+                st.markdown(
+                    "<div class='guidance-mode'>✦ AI-assisted legal guidance</div>",
+                    unsafe_allow_html=True
+                )
             else:
-                st.caption("Standard legal guidance")  
+                st.markdown(
+                    "<div class='guidance-mode'>Standard legal guidance</div>",
+                    unsafe_allow_html=True
+                )  
 
             if guidance["urgent"]:
                 st.error(
@@ -207,7 +223,8 @@ elif page == "Legal Guidance":
             )
             
             if ai_guidance:
-                st.markdown(ai_guidance)
+                with st.container(key="ai_guidance_response"):
+                    st.markdown(ai_guidance)
             else:
                 st.markdown("#### Understanding Your Situation")
                 st.write(guidance["introduction"])
@@ -275,12 +292,31 @@ elif page == "Legal Guidance":
                     with st.chat_message(message["role"]):
                         st.markdown(message["content"])
 
-                with st.form("legal_follwoup_form", clear_on_submit=True):
-                    followup_question = st.text_input(
-                        "Ask a follow-up question:",
-                        placeholder="Type your question here..."
-                    )
-                    submitted = st.form_submit_button("Send Question")
+                has_chat_history = bool(st.session_state["legal_chat_history"])
+                with st.container(key="legal_chat_composer"):
+                    with st.form(
+                        "legal_followup_form",
+                        clear_on_submit=True,
+                        border=not has_chat_history
+                    ):
+                        if not has_chat_history:
+                            st.markdown(
+                                "<div class='followup-label'>Ask a follow-up question:</div>",
+                                unsafe_allow_html=True
+                            )
+
+                        input_col, send_col = st.columns([1, 0.05], gap="small", vertical_alignment="center")
+                        with input_col:
+                            followup_question = st.text_input(
+                                "Ask a follow-up question",
+                                placeholder="Type your question here...",
+                                label_visibility="collapsed"
+                            )
+                        with send_col:
+                            submitted = st.form_submit_button(
+                                ":material/send:",
+                                help="Send Question"
+                            )
 
                 if submitted:
                     if not followup_question.strip():
@@ -322,7 +358,7 @@ elif page == "Legal Guidance":
                             )
 
                 if st.session_state["legal_chat_history"]:
-                    if st.button("Clear Conversation", key="clear_legal_chat"):
+                    if st.button("Clear Conversation", key="clear_conversation"):
                         st.session_state["legal_chat_history"] = []
                         st.rerun()
 
@@ -343,20 +379,20 @@ elif page == "Legal Guidance":
                 "Generate Complaint", 
                 key="guidance_complaint", 
                 on_click=open_complaint_generator
-            )   
+            )  
+
             st.divider()
-
-            if ai_guidance:
+            with st.container(key="guidance_disclaimer"):
+                if ai_guidance:
+                    st.caption(
+                        "AI-assisted guidance may contain inaccuracies. Refer to the "
+                        "official legal sources provided."
+                    )
                 st.caption(
-                    "AI-assisted guidance may contain inaccuracies. Refer to the "
-                    "official legal sources provided."
+                    "This guidance is for educational purposes and is not a substitute "
+                    "for professional legal advice. Eligibility, procedures and appropriate "
+                    "next steps depend on the facts and applicable law."
                 )
-
-            st.caption(
-                "This guidance is for educational purposes and is not a substitute "
-                "for professional legal advice. Eligibility, procedures and appropriate "
-                "next steps depend on the facts and applicable law."
-            )
 
         else:
             st.info(
