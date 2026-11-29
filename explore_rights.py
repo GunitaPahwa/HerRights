@@ -38,7 +38,8 @@ def show_ai_law_summary(title, law, source_url, button_container):
                         extracted_sections=extracted_sections
                     )
                 summaries[summary_key] = summary
-            except Exception:
+            except Exception as e:
+                print(f"Law summary error ({title}): {type(e).__name__}: {e}", flush=True)
                 st.error(
                     "The AI explanation could not be generated at the moment. Please "
                     "try again later. You can still access the official legal source above."
