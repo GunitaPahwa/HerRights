@@ -275,7 +275,7 @@ elif page == "Legal Guidance":
 
             if not ai_guidance:
                 st.markdown(
-                    "<h3 class='guidance-section-heading'>Understanding Your Situation</h3>",
+                    "<h3 class='guidance-section-heading'>A Moment to Reflect</h3>",
                     unsafe_allow_html=True
                 )
                 st.write("As you consider your next steps, think about this question:")
@@ -289,6 +289,18 @@ elif page == "Legal Guidance":
                 )
 
             if ai_guidance and use_ai:
+                st.divider()
+                with st.container(key="guidance_disclaimer"):
+                    if ai_guidance:
+                        st.caption(
+                            "AI-assisted guidance may contain inaccuracies. Refer to the "
+                            "official legal sources provided."
+                        )
+                    st.caption(
+                        "This guidance is for educational purposes and is not a substitute "
+                        "for professional legal advice. Eligibility, procedures and appropriate "
+                        "next steps depend on the facts and applicable law."
+                    )
                 st.divider()
                 st.markdown("### Have More Questions?")
                 st.write(
@@ -395,19 +407,6 @@ elif page == "Legal Guidance":
                 key="guidance_complaint", 
                 on_click=open_complaint_generator
             )  
-
-            st.divider()
-            with st.container(key="guidance_disclaimer"):
-                if ai_guidance:
-                    st.caption(
-                        "AI-assisted guidance may contain inaccuracies. Refer to the "
-                        "official legal sources provided."
-                    )
-                st.caption(
-                    "This guidance is for educational purposes and is not a substitute "
-                    "for professional legal advice. Eligibility, procedures and appropriate "
-                    "next steps depend on the facts and applicable law."
-                )
 
         else:
             st.info(

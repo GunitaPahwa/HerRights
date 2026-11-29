@@ -446,8 +446,8 @@ def apply_styles():
         }
 
         .st-key-guidance_disclaimer {
-            margin: -13px 0px -25px;
-            gap: 6px !important;
+            margin: -18px 0px -30px;
+            gap: 4px !important;
         }
 
         /* Complaint generator page */
