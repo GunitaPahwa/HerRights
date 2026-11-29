@@ -325,7 +325,7 @@ def apply_styles():
             # border-color: #628574 !important;
         }
 
-        .st-key-ai_guidance_response h3 {
+        .st-key-ai_guidance_response h3, .guidance-section-heading {
             font-family: Georgia, serif;
             font-size: 22px !important;
             font-weight: 600 !important;

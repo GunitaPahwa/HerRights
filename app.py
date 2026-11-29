@@ -226,13 +226,22 @@ elif page == "Legal Guidance":
                 with st.container(key="ai_guidance_response"):
                     st.markdown(ai_guidance)
             else:
-                st.markdown("#### Understanding Your Situation")
+                st.markdown(
+                    "<h3 class='guidance-section-heading'>Understanding Your Situation</h3>",
+                    unsafe_allow_html=True
+                )
                 st.write(guidance["introduction"])
 
             if ai_guidance:
-                st.markdown("#### Legal References and Remedies")
+                st.markdown(
+                    "<h3 class='guidance-section-heading'>Legal References and Remedies</h3>",
+                    unsafe_allow_html=True
+                )
             else:
-                st.markdown("#### What You Can Do Next")
+                st.markdown(
+                    "<h3 class='guidance-section-heading'>What You Can Do Next</h3>",
+                    unsafe_allow_html=True
+                )
 
             for number, right in enumerate(guidance["rights"], start=1):
                 with st.container(border=True, key=f"guidance_right_{number}"):
@@ -265,7 +274,10 @@ elif page == "Legal Guidance":
                             )
 
             if not ai_guidance:
-                st.markdown("#### A Moment to Reflect")
+                st.markdown(
+                    "<h3 class='guidance-section-heading'>Understanding Your Situation</h3>",
+                    unsafe_allow_html=True
+                )
                 st.write("As you consider your next steps, think about this question:")
                 st.markdown(
                     f"""
@@ -362,7 +374,10 @@ elif page == "Legal Guidance":
                         st.session_state["legal_chat_history"] = []
                         st.rerun()
 
-            st.markdown("#### Need to Take Action?")
+            st.markdown(
+                "<h3 class='guidance-section-heading'>Need to Take Action?</h3>",
+                unsafe_allow_html=True
+            )
             st.write(
                 "You can prepare a formal complaint based on your situation and "
                 "review it before downloading."
@@ -399,7 +414,10 @@ elif page == "Legal Guidance":
                 "We need a little more information to identify which legal protections "
                 "may apply to your situation."
             )
-            st.markdown("#### Help Us Understand Your Situation")
+            st.markdown(
+                "<h3 class='guidance-section-heading'>Help Us Understand Your Situation</h3>",
+                unsafe_allow_html=True
+            )
             st.write("You may find it helpful to describe:")
             st.markdown(
                 "- Whether the issue relates to your workplace, home "
